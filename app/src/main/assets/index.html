@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>SanMain Tech Cinematic Intro</title>
+    <style>
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #030308;
+            font-family: sans-serif;
+        }
+        canvas {
+            display: block;
+            width: 100vw;
+            height: 100vh;
+        }
+    </style>
+</head>
+<body>
+    <script src="https://unpkg.com/three@0.149.0/build/three.min.js"></script>
+    <script>
+        const DURATION = 20;
+        window.parent && window.parent.postMessage({ type: 'agentco-record', sec: DURATION }, '*');
+
+        // Scene, Camera, Renderer
+        const scene = new THREE.Scene();
+        scene.fog = new THREE.FogExp2(0x030308, 0.035);
+
+        const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 1000);
+        const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.2;
+        document.body.appendChild(renderer.domElement);
+
+        // Lights
+        const ambientLight = new THREE.AmbientLight(0x111b29, 2.5);
+        scene.add(ambientLight);
+
+        const pointLight1 = new THREE.PointLight(0x00f3ff, 5, 50);
+        pointLight1.position.set(0, 5, -10);
+        scene.add(pointLight1);
+
+        const pointLight2 = new THREE.PointLight(0x7000ff, 5, 50);
+        pointLight2.position.set(0, -5, -10);
+        scene.add(pointLight2);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 3);
+        dirLight.position.set(10, 20, 10);
+        dirLight.castShadow = true;
+        scene.add(dirLight);
+
+        // Particle Storm (Digital Nebula)
+        const particleCount = 1200;
+        const particleGeometry = new THREE.BufferGeometry();
+        const particlePositions = new Float32Array(particleCount * 3);
+
+        for (let i = 0; i < particleCount * 3; i += 3) {
+            particlePositions[i] = (Math.random() - 0.5) * 40;
+            particlePositions[i + 1] = (Math.random() - 0.5) * 60;
+            particlePositions[i + 2] = (Math.random() - 0.5) * 40 - 10;
+        }
+
+        particleGeometry.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+        const particleMaterial = new THREE.PointsMaterial({
+            color: 0x00ffff,
+            size: 0.15,
+            transparent: true,
+            opacity: 0.7,
+            blending: THREE.AdditiveBlending
+        });
+        const particles = new THREE.Points(particleGeometry, particleMaterial);
+        scene.add(particles);
+
+        // Core 3D Sci-Fi Element (Rotating Rings & Crystal)
+        const coreGroup = new THREE.Group();
+        scene.add(coreGroup);
+
+        const crystalGeo = new THREE.OctahedronGeometry(1.8, 0);
+        const crystalMat = new THREE.MeshPhysicalMaterial({
+            color: 0x00d2ff,
+            metalness: 0.2,
+            roughness: 0.1,
+            transmission: 0.9,
+            thickness: 1.5,
+            transparent: true,
+            opacity: 0.9,
+            wireframe: false
+        });
+        const crystal = new THREE.Mesh(crystalGeo, crystalMat);
+        coreGroup.add(crystal);
+
+        const ringGeo = new THREE.TorusGeometry(3, 0.08, 16, 100);
+        const ringMat = new THREE.MeshStandardMaterial({
+            color: 0xff0055,
+            emissive: 0xff0055,
+            emissiveIntensity: 0.8,
+            metalness: 0.8,
+            roughness: 0.2
+        });
+        const ring1 = new THREE.Mesh(ringGeo, ringMat);
+        coreGroup.add(ring1);
+
+        const ring2 = new THREE.Mesh(ringGeo, ringMat);
+        ring2.rotation.x = Math.PI / 3;
+        coreGroup.add(ring2);
+
+        // Canvas Texture Generator for Text/Titles
+        function createTextTexture(text, subtext = "") {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1024;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Main Title
+            ctx.fillStyle = '#ffffff';
+            ctx.font = 'bold 85px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.shadowColor = '#00ffff';
+            ctx.shadowBlur = 30;
+            ctx.fillText(text, canvas.width / 2, 220);
+
+            // Subtitle
+            if (subtext) {
+                ctx.fillStyle = '#00ffff';
+                ctx.font = 'bold 35px sans-serif';
+                ctx.shadowColor = '#7000ff';
+                ctx.shadowBlur = 15;
+                ctx.fillText(subtext.toUpperCase(), canvas.width / 2, 310);
+            }
+
+            const texture = new THREE.CanvasTexture(canvas);
+            texture.needsUpdate = true;
+            return texture;
+        }
+
+        // Title Planes
+        const titleMat1 = new THREE.MeshBasicMaterial({
+            map: createTextTexture("SANMAIN TECH", "The Future of Innovation"),
+            transparent: true,
+            side: THREE.DoubleSide
+        });
+        const titlePlaneGeo = new THREE.PlaneGeometry(8, 4);
+        const titleMesh1 = new THREE.Mesh(titlePlaneGeo, titleMat1);
+        titleMesh1.position.set(0, 0, -5);
+        titleMesh1.scale.set(0, 0, 0);
+        scene.add(titleMesh1);
+
+        const titleMat2 = new THREE.MeshBasicMaterial({
+            map: createTextTexture("CINEMATIC INTRO", "Powered by AI & Three.js"),
+            transparent: true,
+            side: THREE.DoubleSide
+        });
+        const titleMesh2 = new THREE.Mesh(titlePlaneGeo, titleMat2);
+        titleMesh2.position.set(0, 0, -5);
+        titleMesh2.scale.set(0, 0, 0);
+        scene.add(titleMesh2);
+
+        // Animation Timeline & Loop
+        const clock = new THREE.Clock();
+
+        function animate() {
+            requestAnimationFrame(animate);
+
+            let time = clock.getElapsedTime();
+            if (time > DURATION) time = DURATION; // Stop at end frame
+
+            // Particle Rotation
+            particles.rotation.y = time * 0.05;
+
+            // Core Rotation
+            coreGroup.rotation.x = time * 0.3;
+            coreGroup.rotation.y = time * 0.4;
+            ring1.rotation.z = time * 0.8;
+            ring2.rotation.y = -time * 0.6;
+
+            // Cinematic Camera Motion & Scene Timeline
+            if (time < 5) {
+                // 0-5s: Intro Warp & Core Assembly
+                camera.position.set(0, 0, 15 - time * 2);
+                camera.rotation.set(0, 0, 0);
+                coreGroup.scale.set(time / 5, time / 5, time / 5);
+                titleMesh1.scale.set(0, 0, 0);
+                titleMesh2.scale.set(0, 0, 0);
+            } 
+            else if (time < 12) {
+                // 5-12s: Dramatic Orbit around Core & First Title Reveal
+                let t = time - 5;
+                camera.position.x = Math.sin(t * 0.5) * 6;
+                camera.position.y = Math.cos(t * 0.4) * 3;
+                camera.position.z = 5 + Math.sin(t * 0.3) * 2;
+                camera.lookAt(0, 0, 0);
+
+                let scaleT = Math.min(1, t / 1.5);
+                titleMesh1.scale.set(scaleT, scaleT, scaleT);
+                titleMesh1.position.z = -2 + Math.sin(t) * 0.2;
+                titleMesh2.scale.set(0, 0, 0);
+            } 
+            else if (time < 17) {
+                // 12-17s: Crane up & Second Title Transition
+                let t = time - 12;
+                titleMesh1.scale.set(0, 0, 0);
+                
+                camera.position.set(0, -3 + t * 1.2, 8 - t * 0.5);
+                camera.lookAt(0, 0, 0);
+
+                let scaleT = Math.min(1, t / 1.5);
+                titleMesh2.scale.set(scaleT, scaleT, scaleT);
+            } 
+            else {
+                // 17-20s: Grand Finale Outro Zoom-out
+                let t = time - 17;
+                titleMesh2.scale.set(1, 1, 1);
+                camera.position.set(0, 3, 5 + t * 3);
+                camera.lookAt(0, 0, 0);
+                coreGroup.scale.set(1 - t * 0.1, 1 - t * 0.1, 1 - t * 0.1);
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        // Responsive Handler
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
